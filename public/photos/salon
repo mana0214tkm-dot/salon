@@ -1,0 +1,2 @@
+DATABASE_URL="postgresql://postgres@localhost:5432/salon_db?schema=public"
+ADMIN_PASSWORD="tknj0epo"

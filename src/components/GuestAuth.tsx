@@ -1,20 +1,22 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 
 type Guest = { id: string; name: string; email?: string };
 
-export default function GuestAuth() {
-  const [guest, setGuest] = useState<Guest | null>(null);
+function readGuest(): Guest | null {
+  if (typeof window === "undefined") return null;
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("guestUser");
-      if (raw) setGuest(JSON.parse(raw));
-    } catch (e) {
-      // ignore
-    }
-  }, []);
+  try {
+    const raw = localStorage.getItem("guestUser");
+    return raw ? (JSON.parse(raw) as Guest) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function GuestAuth() {
+  const [guest, setGuest] = useState<Guest | null>(() => readGuest());
 
   const loginGuest = () => {
     const id = `guest-${Date.now()}`;
@@ -42,7 +44,7 @@ export default function GuestAuth() {
 
   return (
     <div className="flex items-center gap-3">
-      <Link href="/api/auth/login" className="text-sm hidden sm:inline-block rounded-md border px-3 py-1">ログイン</Link>
+      <Link href="/admin/login" className="text-sm hidden sm:inline-block rounded-md border px-3 py-1">ログイン</Link>
       <button onClick={loginGuest} className="text-sm rounded-md bg-foreground text-background px-3 py-1">ゲストでログイン</button>
     </div>
   );

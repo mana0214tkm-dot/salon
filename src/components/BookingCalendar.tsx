@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { dateKey, isDateBookable } from "@/lib/schedule";
 
 type BookingCalendarProps = {
   value: string;
@@ -9,31 +10,33 @@ type BookingCalendarProps = {
 
 type SavedBooking = { scheduledAt?: string; status?: string };
 
+type Schedule = {
+  openingHours: string[];
+  closedWeekdays: number[];
+  holidays: string[];
+};
+
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
-const OPENING_HOURS = ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
-
-function dateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function isBookable(date: Date) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const candidate = new Date(date);
-  candidate.setHours(0, 0, 0, 0);
-  return candidate >= today && candidate.getDay() !== 1;
-}
 
 export default function BookingCalendar({ value, onChange }: BookingCalendarProps) {
   const initialDate = value ? new Date(value) : new Date();
   const [displayMonth, setDisplayMonth] = useState(
     new Date(initialDate.getFullYear(), initialDate.getMonth(), 1),
   );
+  const [schedule, setSchedule] = useState<Schedule>({ openingHours: [], closedWeekdays: [], holidays: [] });
   const selectedDate = value ? value.slice(0, 10) : "";
   const selectedTime = value ? value.slice(11, 16) : "";
+
+  useEffect(() => {
+    fetch('/api/schedule')
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data?.error || "取得に失敗しました");
+        setSchedule(data.schedule || { openingHours: [], closedWeekdays: [], holidays: [] });
+      })
+      .catch(() => setSchedule({ openingHours: ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"], closedWeekdays: [1], holidays: [] }));
+  }, []);
+
   const [reservedSlots] = useState(() => {
     if (typeof window === "undefined") return [] as string[];
     try {
@@ -58,8 +61,8 @@ export default function BookingCalendar({ value, onChange }: BookingCalendarProp
   }, [displayMonth]);
 
   const chooseDate = (day: Date) => {
-    if (!isBookable(day)) return;
-    const nextTime = selectedTime || OPENING_HOURS[0];
+    if (!isDateBookable(day, schedule)) return;
+    const nextTime = selectedTime || schedule.openingHours[0] || "10:00";
     onChange(`${dateKey(day)}T${nextTime}`);
   };
 
@@ -74,7 +77,7 @@ export default function BookingCalendar({ value, onChange }: BookingCalendarProp
   }).format(displayMonth);
 
   return (
-    <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 sm:p-5">
+    <div className="rounded-[28px] border border-stone-200 bg-[linear-gradient(180deg,#fffdfb_0%,#f5f1ec_100%)] p-4 shadow-[0_18px_35px_rgba(46,34,28,0.06)] sm:p-5">
       <div className="mb-4 flex items-center justify-between">
         <button
           aria-label="前の月"
@@ -99,17 +102,17 @@ export default function BookingCalendar({ value, onChange }: BookingCalendarProp
       <div className="mb-1 grid grid-cols-7 text-center text-xs text-stone-500">
         {WEEKDAYS.map((weekday) => <span key={weekday}>{weekday}</span>)}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-1.5">
         {days.map((day) => {
           const key = dateKey(day);
           const inMonth = day.getMonth() === displayMonth.getMonth();
-          const selectable = inMonth && isBookable(day);
+          const selectable = inMonth && isDateBookable(day, schedule);
           const selected = key === selectedDate;
           return (
             <button
               key={key}
               aria-pressed={selected}
-              className={`aspect-square rounded-lg text-sm transition ${selected ? "bg-amber-800 font-semibold text-white shadow-sm" : selectable ? "bg-white text-stone-800 hover:bg-amber-100" : "cursor-not-allowed text-stone-300"}`}
+              className={`aspect-square rounded-xl text-sm transition ${selected ? "bg-amber-800 font-semibold text-white shadow-sm" : selectable ? "bg-white text-stone-800 shadow-sm ring-1 ring-stone-200 hover:bg-amber-50 hover:text-amber-900" : "cursor-not-allowed text-stone-300"}`}
               disabled={!selectable}
               onClick={() => chooseDate(day)}
               type="button"
@@ -126,20 +129,19 @@ export default function BookingCalendar({ value, onChange }: BookingCalendarProp
           <span className="text-xs text-stone-500">月曜定休・最終受付 17:00</span>
         </div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-          {OPENING_HOURS.map((time) => (
-            (() => {
-              const reserved = reservedSlots.includes(`${selectedDate}T${time}`);
-              return <button
+          {(schedule.openingHours.length > 0 ? schedule.openingHours : ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]).map((time) => {
+            const reserved = reservedSlots.includes(`${selectedDate}T${time}`);
+            const isSelectable = selectedDate && !reserved && isDateBookable(new Date(`${selectedDate}T${time}`), schedule);
+            return <button
               key={time}
-              className={`rounded-lg border px-2 py-2 text-sm transition ${selectedTime === time ? "border-amber-800 bg-amber-800 text-white" : selectedDate && !reserved ? "border-stone-200 bg-white text-stone-700 hover:border-amber-700" : "cursor-not-allowed border-stone-200 bg-stone-100 text-stone-400"}`}
-              disabled={!selectedDate || reserved}
+              className={`rounded-xl border px-2 py-2 text-sm transition ${selectedTime === time ? "border-amber-800 bg-amber-800 text-white shadow-sm" : isSelectable ? "border-stone-200 bg-white text-stone-700 hover:border-amber-700 hover:bg-amber-50" : "cursor-not-allowed border-stone-200 bg-stone-100 text-stone-400"}`}
+              disabled={!isSelectable}
               onClick={() => chooseTime(time)}
               type="button"
             >
               {reserved ? "満席" : time}
             </button>;
-            })()
-          ))}
+          })}
         </div>
       </div>
     </div>

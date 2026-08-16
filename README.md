@@ -1,82 +1,140 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lumière Atelier
 
-## Getting Started
+美容サロン向けの予約管理アプリです。  
+制約のある初学者向けポートフォリオとして、UI・予約フロー・管理画面・DB連携を一通り作成しました。
 
-First, run the development server:
+## サービス概要
+
+Lumière Atelier は、サロンの予約体験を簡単にし、管理者が予約状況を確認・管理できる仕組みを目指したプロジェクトです。
+
+主な目的:
+- 予約フォームから簡単に予約ができる
+- サロンの高級感のあるデザインでブランド体験を作る
+- 管理者画面で予約承認・キャンセル・状態管理ができる
+- 料金・日時・営業時間・休業日を管理しやすくする
+
+## 作品の狙い
+
+このプロジェクトは、単なる「動くWebアプリ」ではなく、以下を学ぶための実務に近い作品として作成しました。
+
+- フロントエンドの実装
+- API設計とバックエンド連携
+- Prisma と PostgreSQL を使ったDB接続
+- 認証・セッション管理の基礎
+- 管理画面のUIと状態管理
+- デプロイ準備と環境変数管理
+
+未経験者がポートフォリオとして見せるときに、技術の高さだけでなく、
+「自分が何を作って、どこまで理解しているか」を伝えることを重視しています。
+
+## 主な機能
+
+### 顧客側
+- サロン紹介ページ
+- サービス一覧ページ
+- 予約フォーム
+- 予約確認画面
+- 予約完了画面
+- 予約履歴の確認
+
+### 管理者側
+- ログイン
+- 予約一覧確認
+- 予約状態の変更
+- 入金確認
+- キャンセル対応
+- 営業日・休業日の管理
+- 予約可能な曜日や時間帯の制御
+
+## 技術スタック
+
+- Next.js 16
+- React 19
+- TypeScript
+- Prisma
+- PostgreSQL
+- Tailwind CSS
+- Vercel
+
+## 作品のこだわり
+
+- 高級感のあるサロン向けデザイン
+- 見た目だけでなく、予約体験が自然に進む導線設計
+- 管理者の操作をシンプルにしたダッシュボード
+- 実際のサービス運用を意識した予約状態管理
+
+## 開発で意識したこと
+
+- 初学者として、ただ機能を作るだけではなく「ユーザーにどう伝わるか」を意識した
+- 画面遷移や文言の設計を丁寧に行った
+- APIの失敗やエラー時の挙動も考慮した
+- 環境変数やDB接続の管理を理解し、実運用に近い形で構成した
+
+## ローカル開発
+
+依存関係をインストールします。
+
+```bash
+npm install
+```
+
+.env の例:
+
+```env
+DATABASE_URL="postgresql://user:password@localhost:5432/salon_db?schema=public"
+ADMIN_PASSWORD="your_admin_password"
+BANK_ACCOUNT_NAME="Lumière Atelier"
+BANK_ACCOUNT_NUMBER="000-0000-000"
+BANK_NAME="Sample Bank"
+```
+
+Prisma を生成してDBへ反映:
+
+```bash
+npx prisma generate
+npx prisma db push
+```
+
+開発サーバーを起動:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## デプロイ
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Vercel を前提に構成しています。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx vercel --prod
+```
 
-## Learn More
+必要な環境変数は Vercel の環境変数設定で追加してください。
 
-To learn more about Next.js, take a look at the following resources:
+## 作品としての評価ポイント
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+このプロジェクトは、単なる学習アプリではなく、以下のような観点でポートフォリオとして見せられる作品です。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- UIを作れている
+- APIを使ってデータを扱えている
+- DBと連携できている
+- 管理画面を持っている
+- 実際にサービスを作る感覚に近い設計になっている
 
-## Deploy on Vercel
+## 今後の改善予定
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- 管理者権限をより安全に管理する
+- 予約の重複制御を強化する
+- 予約可能時間の計算ロジックを改善する
+- 支払い機能を本格化する
+- テストコードを追加する
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## まとめ
+
+Lumière Atelier は、未経験から実務に近い開発経験を積むために作成したポートフォリオ作品です。  
+「見た目の良さ」だけではなく、予約の仕組み・DB・管理画面・デプロイを通して、実際のWebサービス開発に近い体験を目指しました。
 
 ---
 
-## Setup for local development (Prisma / Postgres / Auth)
-
-This project includes a minimal booking API using Prisma + PostgreSQL and an Auth0-compatible authentication stub. To get started locally:
-
-1. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-2. Create a Postgres database and set the DATABASE_URL environment variable (example .env):
-
-   ```env
-   DATABASE_URL="postgresql://user:password@localhost:5432/salon_db?schema=public"
-   BANK_ACCOUNT_NAME="Your Salon Name"
-   BANK_ACCOUNT_NUMBER="000-0000-000"
-   BANK_NAME="Sample Bank"
-   # Auth0 settings (fill if you integrate Auth0)
-   AUTH0_ISSUER_BASE_URL="https://YOUR_DOMAIN"
-   AUTH0_CLIENT_ID="YOUR_CLIENT_ID"
-   AUTH0_CLIENT_SECRET="YOUR_CLIENT_SECRET"
-   ```
-
-3. Push Prisma schema to the database and generate the client:
-
-   ```bash
-   npx prisma generate
-   npx prisma db push
-   ```
-
-4. Run the dev server:
-
-   ```bash
-   npm run dev
-   ```
-
-API endpoints (app router):
-
-- POST /api/bookings — 予約作成。body に userEmail, userName, serviceId, scheduledAt, amountCents, note を送ると予約と payment (BANK_TRANSFER) が作られ、銀行振込情報を返します。
-- GET /api/bookings — 予約一覧（将来的に認証が必要）。
-- POST /api/bookings/[id]/confirm — 管理者が入金確認を行い、支払いを paid=true にして予約を CONFIRMED にします。
-
-このブランチでは銀行振込は「手動確認」方式です。Auth0 や管理画面、UI の作り込みは次のステップで実装できます。
+この README は、未経験者向けのポートフォリオとして見せる前提で書いています。  
+必要であれば、次に「GitHub向けのより短くかっこいいREADME」または「転職用の英語版README」に整えられます。

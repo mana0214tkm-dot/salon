@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { BookingStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SERVICES } from "@/data/services";
+import { isDateBookable } from "@/lib/schedule";
+import { readSchedule } from "@/lib/schedule-storage";
 
 export async function POST(request: Request) {
   try {
@@ -18,6 +20,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid service or scheduled time" }, { status: 400 });
     }
 
+    const schedule = await readSchedule();
+    if (!isDateBookable(scheduledDate, schedule)) {
+      return NextResponse.json({ error: "営業日ではないか、予約可能時間外です。別の日時をお選びください。" }, { status: 400 });
+    }
+
     // The menu is maintained in code, so ensure its matching DB record exists before booking.
     await prisma.service.upsert({
       where: { id: service.id },
@@ -25,12 +32,32 @@ export async function POST(request: Request) {
       update: { name: service.name, description: service.description, durationMin: service.durationMin, priceCents: service.priceCents },
     });
 
-    const occupied = await prisma.booking.findFirst({
-      where: { scheduledAt: scheduledDate, status: { not: "CANCELLED" } },
-      select: { id: true },
+    const bookingStart = scheduledDate;
+    const bookingEnd = new Date(bookingStart.getTime() + service.durationMin * 60 * 1000);
+    const dayStart = new Date(bookingStart);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(bookingStart);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const conflicting = await prisma.booking.findMany({
+      where: {
+        status: { not: "CANCELLED" },
+        scheduledAt: {
+          gte: dayStart,
+          lte: dayEnd,
+        },
+      },
+      include: { service: true },
     });
-    if (occupied) {
-      return NextResponse.json({ error: "この時間はすでに予約されています。別の時間をお選びください。" }, { status: 409 });
+
+    const hasConflict = conflicting.some((existing) => {
+      const existingStart = new Date(existing.scheduledAt);
+      const existingEnd = new Date(existingStart.getTime() + (existing.service.durationMin || service.durationMin) * 60 * 1000);
+      return existingStart < bookingEnd && existingEnd > bookingStart;
+    });
+
+    if (hasConflict) {
+      return NextResponse.json({ error: "この時間帯はすでに予約が入っているため選択できません。別の時間をお選びください。" }, { status: 409 });
     }
 
     // upsert user
@@ -101,16 +128,21 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  // simple list endpoint, later protect with auth
   const url = new URL(request.url);
   const status = url.searchParams.get("status");
+  const email = url.searchParams.get("email");
 
   const where: Prisma.BookingWhereInput = {};
+
   if (status) {
     if (!Object.values(BookingStatus).includes(status as BookingStatus)) {
       return NextResponse.json({ error: "Invalid booking status" }, { status: 400 });
     }
     where.status = status as BookingStatus;
+  }
+
+  if (email) {
+    where.user = { email: email.trim() };
   }
 
   const list = await prisma.booking.findMany({

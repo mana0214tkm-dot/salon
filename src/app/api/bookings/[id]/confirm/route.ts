@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export async function POST(request: Request, context: { params: any }) {
+type RouteContext = { params: Promise<{ id: string }> | { id: string } };
+
+export async function POST(_request: Request, context: RouteContext) {
   try {
-    // In Next 16 the params may be a Promise; await if needed
     const p = await context.params;
-    const id = p?.id || context.params?.id;
+    const id = p?.id;
 
     if (!id) {
       return NextResponse.json({ error: "Missing id" }, { status: 400 });
@@ -22,8 +23,18 @@ export async function POST(request: Request, context: { params: any }) {
           },
         },
       },
-      include: { payment: true, user: true },
+      include: { payment: true, user: true, service: true },
     });
+
+    if (booking.user?.email) {
+      const { sendBookingStatusEmail } = await import('@/lib/mailer');
+      await sendBookingStatusEmail(booking.user.email, 'confirmed', {
+        id: booking.id,
+        scheduledAt: booking.scheduledAt,
+        serviceName: booking.service?.name,
+        amountCents: booking.payment?.amountCents,
+      });
+    }
 
     return NextResponse.json({ booking });
   } catch (err) {

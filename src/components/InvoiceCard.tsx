@@ -31,8 +31,8 @@ export default function InvoiceCard({ booking }: { booking: InvoiceBooking }) {
         <div className="flex justify-between gap-4"><div><p className="font-medium text-stone-900">{service?.name || "施術料金"}</p><p className="mt-1 text-xs text-stone-500">{new Date(booking.scheduledAt).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" })}</p></div><p className="font-semibold text-stone-900">¥{Math.round(amountCents / 100).toLocaleString()}</p></div>
       </div>
       <div className="flex items-end justify-between pt-4"><span className="font-medium">ご請求金額（税込）</span><span className="text-2xl font-semibold">¥{Math.round(amountCents / 100).toLocaleString()}</span></div>
-      {!booking.payment?.paid && <div className="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-relaxed text-stone-700"><p className="font-semibold text-stone-900">お振込先</p><p className="mt-1">{process.env.NEXT_PUBLIC_BANK_NAME || "Sample Bank"}　{process.env.NEXT_PUBLIC_BANK_ACCOUNT_NUMBER || "000-0000-000"}</p><p>{process.env.NEXT_PUBLIC_BANK_ACCOUNT_NAME || "Salon Sample"}</p><p className="mt-2 text-xs text-stone-500">振込人名には請求番号を付記してください。入金確認後、予約確定のご案内をお送りします。</p></div>}
-      <button type="button" onClick={() => window.print()} className="mt-5 w-full rounded-lg border border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:border-amber-800 hover:text-amber-800">請求書を印刷・PDF保存</button>
+      {!booking.payment?.paid && <div className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm leading-relaxed text-stone-700"><p className="font-semibold text-stone-900">お振込先</p><p className="mt-1">{process.env.NEXT_PUBLIC_BANK_NAME || "Sample Bank"}　{process.env.NEXT_PUBLIC_BANK_ACCOUNT_NUMBER || "000-0000-000"}</p><p>{process.env.NEXT_PUBLIC_BANK_ACCOUNT_NAME || "Salon Sample"}</p><p className="mt-2 text-xs text-stone-500">振込人名には請求番号を付記してください。入金確認後、予約確定のご案内をお送りします。</p></div>}
+      <button type="button" onClick={() => window.print()} className="mt-5 w-full rounded-full border border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:border-amber-800 hover:text-amber-800">請求書を印刷・PDF保存</button>
     </section>
   );
 }
