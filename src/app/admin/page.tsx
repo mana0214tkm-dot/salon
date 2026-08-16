@@ -57,11 +57,7 @@ export default function AdminPage() {
             return;
           }
           if (rawText.includes('<!DOCTYPE html>') || rawText.includes('<html') || !rawText.trim()) {
-            if (isMounted) {
-              setList([]);
-              setError(null);
-            }
-            return;
+            throw new Error('予約を取得できませんでした。データベース接続を確認してください。');
           }
           throw new Error(data?.error || '取得に失敗しました');
         }
@@ -262,7 +258,7 @@ export default function AdminPage() {
         {loading && <div className="rounded-[24px] bg-white p-6 text-center shadow-[0_20px_35px_rgba(45,37,31,0.05)] ring-1 ring-stone-200">読み込み中…</div>}
         {error && <div className="rounded-[24px] border border-red-200 bg-red-50 p-4 text-red-700 shadow-[0_20px_35px_rgba(45,37,31,0.05)]">{error}</div>}
 
-        {!loading && filteredList.length === 0 && (
+        {!loading && !error && filteredList.length === 0 && (
           <div className="rounded-[24px] bg-white p-8 text-center shadow-[0_20px_35px_rgba(45,37,31,0.05)] ring-1 ring-stone-200">
             <p className="text-lg font-semibold">該当する予約はありません</p>
           </div>
