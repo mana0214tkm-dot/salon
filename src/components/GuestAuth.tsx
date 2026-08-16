@@ -44,7 +44,7 @@ export default function GuestAuth() {
 
   return (
     <div className="flex items-center gap-3">
-      <Link href="/admin/login" className="text-sm hidden sm:inline-block rounded-md border px-3 py-1">ログイン</Link>
+      <Link href="/admin/login" className="text-sm rounded-md border px-3 py-1">ログイン</Link>
       <button onClick={loginGuest} className="text-sm rounded-md bg-foreground text-background px-3 py-1">ゲストでログイン</button>
     </div>
   );
