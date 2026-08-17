@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 export const ADMIN_SESSION_COOKIE = "salon_admin_session";
 
 export function getConfiguredAdminPassword() {
-  return process.env.ADMIN_PASSWORD || process.env.ADMIN_SECRET || "admin";
+  return process.env.ADMIN_PASSWORD || process.env.ADMIN_SECRET || "";
 }
 
 export function signAdminToken() {
@@ -44,6 +44,9 @@ function getCookieValue(cookieHeader: string | undefined, name: string) {
 }
 
 export function isRequestAuthorized(request: Request | { headers: Record<string, string | string[] | undefined> }) {
+  const configuredPassword = getConfiguredAdminPassword();
+  if (!configuredPassword) return false;
+
   const headers = request.headers;
 
   if (headers instanceof Headers) {
@@ -51,7 +54,7 @@ export function isRequestAuthorized(request: Request | { headers: Record<string,
     if (verifyAdminToken(cookieValue)) return true;
 
     const provided = headers.get("x-admin-secret");
-    return provided === getConfiguredAdminPassword();
+    return provided === configuredPassword;
   }
 
   const cookieHeader = typeof headers.cookie === "string"
@@ -69,5 +72,5 @@ export function isRequestAuthorized(request: Request | { headers: Record<string,
       ? headers["x-admin-secret"][0]
       : undefined;
 
-  return provided === getConfiguredAdminPassword();
+  return provided === configuredPassword;
 }

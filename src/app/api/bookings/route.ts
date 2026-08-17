@@ -4,11 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { SERVICES } from "@/data/services";
 import { isDateBookable } from "@/lib/schedule";
 import { readSchedule } from "@/lib/schedule-storage";
+import { isRequestAuthorized } from "@/lib/admin-auth";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { userEmail, userName, serviceId, scheduledAt, note, amountCents } = body;
+    const { userEmail, userName, serviceId, scheduledAt, note } = body;
 
     if (!serviceId || !scheduledAt || !userEmail || !userName?.trim()) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
           create: {
             method: "BANK_TRANSFER",
             paid: false,
-            amountCents: amountCents ?? 0,
+            amountCents: service.priceCents,
           },
         },
       },
@@ -128,6 +129,10 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  if (!isRequestAuthorized(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const url = new URL(request.url);
   const status = url.searchParams.get("status");
   const email = url.searchParams.get("email");

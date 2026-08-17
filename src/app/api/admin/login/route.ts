@@ -6,7 +6,8 @@ export async function POST(request: Request) {
     const body = await request.json();
     const password = typeof body?.password === "string" ? body.password : "";
 
-    if (password !== getConfiguredAdminPassword()) {
+    const configuredPassword = getConfiguredAdminPassword();
+    if (!configuredPassword || password !== configuredPassword) {
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
 
