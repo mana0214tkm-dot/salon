@@ -90,6 +90,7 @@ npm install
 ```env
 DATABASE_URL="postgresql://user:password@localhost:5432/salon_db?schema=public"
 ADMIN_PASSWORD="your_admin_password"
+ADMIN_RESET_TOKEN="your_private_reset_token"
 BANK_ACCOUNT_NAME="Lumière Atelier"
 BANK_ACCOUNT_NUMBER="000-0000-000"
 BANK_NAME="Sample Bank"

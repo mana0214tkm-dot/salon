@@ -1,14 +1,95 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 export const ADMIN_SESSION_COOKIE = "salon_admin_session";
+const passwordFilePath = path.join(process.cwd(), "data", "admin-password.json");
+const resetTokenFilePath = path.join(process.cwd(), "data", "admin-reset-token.json");
+
+type StoredPassword = { salt: string; hash: string };
+
+function readStoredResetToken() {
+  if (!existsSync(resetTokenFilePath)) return null;
+
+  try {
+    const parsed = JSON.parse(readFileSync(resetTokenFilePath, "utf8")) as { token?: unknown };
+    return typeof parsed.token === "string" ? parsed.token : null;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredPassword(): StoredPassword | null {
+  if (!existsSync(passwordFilePath)) return null;
+
+  try {
+    const parsed = JSON.parse(readFileSync(passwordFilePath, "utf8")) as Partial<StoredPassword>;
+    if (typeof parsed.salt === "string" && typeof parsed.hash === "string") return parsed as StoredPassword;
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function hashPassword(password: string, salt: string) {
+  return scryptSync(password, salt, 64).toString("hex");
+}
 
 export function getConfiguredAdminPassword() {
   return process.env.ADMIN_PASSWORD || process.env.ADMIN_SECRET || "";
 }
 
+export function isAdminPassword(password: string) {
+  const stored = readStoredPassword();
+  if (!stored) return Boolean(getConfiguredAdminPassword()) && password === getConfiguredAdminPassword();
+
+  const actual = Buffer.from(hashPassword(password, stored.salt), "hex");
+  const expected = Buffer.from(stored.hash, "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+export function changeAdminPassword(currentPassword: string, nextPassword: string) {
+  if (!isAdminPassword(currentPassword)) return false;
+
+  const salt = randomBytes(16).toString("hex");
+  writeFileSync(
+    passwordFilePath,
+    JSON.stringify({ salt, hash: hashPassword(nextPassword, salt) }, null, 2),
+    "utf8",
+  );
+  return true;
+}
+
+export function resetAdminPassword(resetToken: string, nextPassword: string) {
+  const configuredToken = readStoredResetToken() || process.env.ADMIN_RESET_TOKEN || "";
+  const actual = Buffer.from(resetToken);
+  const expected = Buffer.from(configuredToken);
+  if (!configuredToken || actual.length !== expected.length || !timingSafeEqual(actual, expected)) return false;
+
+  const salt = randomBytes(16).toString("hex");
+  writeFileSync(
+    passwordFilePath,
+    JSON.stringify({ salt, hash: hashPassword(nextPassword, salt) }, null, 2),
+    "utf8",
+  );
+  return true;
+}
+
+export function generateAdminResetToken() {
+  const token = randomBytes(32).toString("hex");
+  writeFileSync(resetTokenFilePath, JSON.stringify({ token }, null, 2), "utf8");
+  return token;
+}
+
+function getTokenSecret() {
+  const stored = readStoredPassword();
+  return stored ? `${stored.salt}:${stored.hash}` : getConfiguredAdminPassword();
+}
+
 export function signAdminToken() {
   const value = "admin";
-  const signature = createHmac("sha256", getConfiguredAdminPassword())
+  const signature = createHmac("sha256", getTokenSecret())
     .update(value)
     .digest("hex");
   return `${Buffer.from(value).toString("base64url")}.${signature}`;
@@ -22,7 +103,7 @@ export function verifyAdminToken(token: string | undefined | null) {
 
   try {
     const decoded = Buffer.from(payload, "base64url").toString("utf8");
-    const actualSignature = createHmac("sha256", getConfiguredAdminPassword())
+    const actualSignature = createHmac("sha256", getTokenSecret())
       .update(decoded)
       .digest("hex");
     return decoded === "admin" && actualSignature === expectedSignature;
@@ -44,8 +125,7 @@ function getCookieValue(cookieHeader: string | undefined, name: string) {
 }
 
 export function isRequestAuthorized(request: Request | { headers: Record<string, string | string[] | undefined> }) {
-  const configuredPassword = getConfiguredAdminPassword();
-  if (!configuredPassword) return false;
+  if (!getConfiguredAdminPassword() && !readStoredPassword()) return false;
 
   const headers = request.headers;
 
@@ -54,7 +134,7 @@ export function isRequestAuthorized(request: Request | { headers: Record<string,
     if (verifyAdminToken(cookieValue)) return true;
 
     const provided = headers.get("x-admin-secret");
-    return provided === configuredPassword;
+    return provided !== null && isAdminPassword(provided);
   }
 
   const cookieHeader = typeof headers.cookie === "string"
@@ -72,5 +152,5 @@ export function isRequestAuthorized(request: Request | { headers: Record<string,
       ? headers["x-admin-secret"][0]
       : undefined;
 
-  return provided === configuredPassword;
+  return provided !== undefined && isAdminPassword(provided);
 }

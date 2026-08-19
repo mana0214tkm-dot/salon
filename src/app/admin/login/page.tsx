@@ -10,7 +10,6 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const configuredPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || process.env.NEXT_PUBLIC_ADMIN_SECRET || "admin";
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -70,7 +69,6 @@ export default function AdminLoginPage() {
             <p className="text-xs font-semibold tracking-[0.22em] text-amber-800">LUMIÈRE ATELIER</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-stone-900">管理者ログイン</h1>
             <p className="mt-2 text-sm leading-relaxed text-stone-600">予約確認・入金確認・スケジュール管理を行うための認証画面です。</p>
-            <p className="mt-3 text-[11px] tracking-[0.12em] text-stone-500">初期パスワード: {configuredPassword}</p>
           </div>
 
           <form onSubmit={submit} className="px-7 pb-7 pt-6">
@@ -98,8 +96,15 @@ export default function AdminLoginPage() {
             </button>
 
             <Link
+              href="/admin/reset-password"
+              className="mt-4 inline-flex w-full items-center justify-center text-sm text-stone-500 underline underline-offset-4 hover:text-stone-900"
+            >
+              パスワードを忘れた場合
+            </Link>
+
+            <Link
               href="/"
-              className="mt-4 inline-flex w-full items-center justify-center rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-medium text-stone-700 transition hover:border-stone-400 hover:bg-stone-50"
+              className="mt-3 inline-flex w-full items-center justify-center rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-medium text-stone-700 transition hover:border-stone-400 hover:bg-stone-50"
             >
               ホームへ戻る
             </Link>

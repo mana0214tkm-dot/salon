@@ -10,6 +10,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
+    "admin:reset-token": "node scripts/generate-admin-reset-token.mjs",
     "prisma": "prisma",
     "db:push": "prisma db push",
     "prisma:generate": "prisma generate",

@@ -207,6 +207,13 @@ export default function AdminPage() {
           >
             ログアウト
           </button>
+          <button
+            type="button"
+            onClick={() => router.push('/admin/password')}
+            className="rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:border-stone-400 hover:text-stone-900"
+          >
+            パスワード変更
+          </button>
         </div>
 
         <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import { ADMIN_SESSION_COOKIE, getConfiguredAdminPassword, signAdminToken } from "@/lib/admin-auth";
+import { ADMIN_SESSION_COOKIE, isAdminPassword, signAdminToken } from "@/lib/admin-auth";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const password = typeof body?.password === "string" ? body.password : "";
 
-    const configuredPassword = getConfiguredAdminPassword();
-    if (!configuredPassword || password !== configuredPassword) {
+    if (!isAdminPassword(password)) {
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
 
